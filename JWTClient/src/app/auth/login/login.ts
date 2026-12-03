@@ -1,6 +1,8 @@
 import { Component, OnDestroy } from '@angular/core';
 import { NgForm } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
+import { AuthService } from '../../services/auth-service';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-login',
@@ -15,6 +17,8 @@ export class Login implements OnDestroy {
 
   private destroy$ = new Subject<void>();
 
+  constructor(private authService: AuthService, private router: Router) { }
+
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
@@ -28,5 +32,10 @@ export class Login implements OnDestroy {
     this.loggingIn = true;
 
     // auth-code-goes-here
+    this.authService.login(this.username, this.password).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => { this.router.navigate([`/products`]); },
+      error: () => { this.loggingIn = false; },
+      complete: () => { this.loggingIn = false; }
+    });
   }
 }
