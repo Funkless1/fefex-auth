@@ -3,6 +3,11 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { AuthState, LoginResponse } from '../models/auth';
 import { Router } from '@angular/router';
+import { ErrorService } from './error-service';
+
+const TOKEN_KEY = 'token';
+const USERNAME_KEY = 'username';
+const EXPIRES_KEY = 'expiresAt';
 
 @Injectable({
   providedIn: 'root',
@@ -13,11 +18,13 @@ export class AuthService {
 
   private token: string | null = null;
 
+  private logoutTimer?: ReturnType<typeof setTimeout>;
+
   private authState = new BehaviorSubject<AuthState>(
     { isAuthenticated: false, username: ''}
   );
 
-  constructor(private http: HttpClient, private router: Router) { }
+  constructor(private http: HttpClient, private router: Router, private errorService: ErrorService) { }
 
   public getAuthStateListener(): Observable<AuthState> {
     return this.authState.asObservable();
@@ -40,16 +47,65 @@ export class AuthService {
   public login(username: string, password: string): Observable<LoginResponse> {
     const apiMethod = `${this.API_URL}/login`;
     return this.http.post<LoginResponse>(apiMethod, {username, password}).pipe(tap(
-      response => {
-        this.token = response.token;
-        this.authState.next({isAuthenticated: true, username: response.username});
-      }
-    ));
+      response => this.startSession(response)));
+        
   }
 
   public logout(): void {
-    this.token = null;
-    this.authState.next({ isAuthenticated: false, username: ''});
+    this.endSessions();
     this.router.navigate(['/login']);
+  }
+
+  private startLogoutTimer(ms: number): void {
+    clearTimeout(this.logoutTimer);
+
+    this.logoutTimer = setTimeout(() => {
+      this.errorService.issueErrorAlert(['Your session has expired.']);
+      this.logout();
+    }, ms);
+  }
+
+  private endSessions(): void {
+    this.token = null;
+    clearTimeout(this.logoutTimer);
+
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USERNAME_KEY);
+    localStorage.removeItem(EXPIRES_KEY);
+  }
+
+  private startSession(response: LoginResponse): void {
+    const msLeft = response.expiresIn * 1000;
+
+    this.token = response.token;
+    this.authState.next({ isAuthenticated: true, username: response.username});
+
+    localStorage.setItem(TOKEN_KEY, response.token);
+    localStorage.setItem(USERNAME_KEY, response.username);
+    localStorage.setItem(EXPIRES_KEY, String(Date.now()) + msLeft);
+
+    this.startLogoutTimer(msLeft);
+
+  }
+
+  public autAuthUser(): void {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const username = localStorage.getItem(USERNAME_KEY);
+    const expireToken = Number(localStorage.getItem(EXPIRES_KEY));
+
+    if (!token || !username || !expireToken) {
+      return;
+    }
+
+    const msLeft = expireToken - Date.now();
+
+    if (msLeft <= 0) {
+      this.endSessions();
+      return;
+    }
+
+    this.token = token;
+    this.authState.next({isAuthenticated: true, username});
+    this.startLogoutTimer(msLeft);
   }
 }

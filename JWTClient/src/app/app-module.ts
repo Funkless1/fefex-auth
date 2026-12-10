@@ -1,4 +1,4 @@
-import { NgModule, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { inject, NgModule, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 
 import { AppRoutingModule } from './app-routing-module';
@@ -10,11 +10,13 @@ import { ProductTable } from './product-table/product-table';
 import { Products } from './products/products';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from './interceptors/auth-interceptor';
+import { errorInterceptor } from './interceptors/error-interceptor';
 import { Login } from './auth/login/login';
 import { Signup } from './auth/signup/signup';
 import { Errors } from './shared/errors/errors';
 import { Activity } from './shared/activity/activity';
 import { ErrorModal } from './shared/error-modal/error-modal';
+import { AuthService } from './services/auth-service';
 
 @NgModule({
   declarations: [
@@ -37,7 +39,8 @@ import { ErrorModal } from './shared/error-modal/error-modal';
   providers: [
     provideBrowserGlobalErrorListeners(),
     // interceptors-go-here
-    provideHttpClient(withInterceptors([authInterceptor]))
+    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+    provideAppInitializer(() => inject(AuthService).autAuthUser())
   ],
   bootstrap: [App]
 })
