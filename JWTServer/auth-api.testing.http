@@ -9,6 +9,7 @@ Content-Type: application/json
 
 ###
 # Log in. The response holds the token: copy it into @token below (and paste it into https://jwt.io)
+# eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6IkNocmlzIiwiaWQiOiIxIiwiaWF0IjoxNzk2MzIzNzQ5LCJleHAiOjE3OTYzMjczNDl9.5NowT1s85gkUKaKwcZFdGeUCn3M9KkDX3TS_ma7kpUw
 POST http://localhost:4300/api/auth/login
 Content-Type: application/json
 
